@@ -69,3 +69,43 @@ git push origin main
 ```
 
 For a merge commit, use `git revert -m 1 <merge-commit>`. Argo CD then syncs the previous image. A manual `kubectl rollout undo` is superseded by Argo CD self-healing.
+
+## Week 11: infrastructure as code (M6)
+
+`infra/` runs this Notes API's public, full-SHA-tagged M3 image with Terraform.
+It describes a Docker image, network and container. The container receives
+`PORT=8080`; Terraform publishes port 8080 and prints the `/healthz` URL.
+
+With Docker and Terraform installed, run from the repository root:
+
+```bash
+cd infra
+terraform init
+terraform fmt -check
+terraform validate
+terraform plan
+terraform apply
+curl "$(terraform output -raw healthz_url)"
+terraform destroy
+```
+
+Commit `infra/.terraform.lock.hcl` to pin the provider and checksums. Never
+commit Terraform state (`*.tfstate`) or downloaded providers (`.terraform/`):
+state can contain IDs and credentials. The Terraform workflow checks formatting,
+initialization, validation and planning on GitHub; on a pull request it also
+applies the service on a temporary runner, calls `/healthz`, and destroys it.
+
+`ansible/site.yml` prepares a local configuration and is idempotent. Run it
+twice to see `changed=0` on the second pass:
+
+```bash
+ansible-playbook -i ansible/inventory.ini ansible/site.yml --syntax-check
+ansible-playbook -i ansible/inventory.ini ansible/site.yml
+ansible-playbook -i ansible/inventory.ini ansible/site.yml
+ansible-playbook -i ansible/inventory.ini ansible/site.yml --check --diff -e app_port=9090
+```
+
+The Ansible workflow checks the two real runs automatically. The official M6
+infrastructure checker is `check_iac.py` from the
+[Week 11 lab](https://github.com/inf345/inf345-week11-lab); run it with
+`--path . --tool terraform` from this repository's root.
