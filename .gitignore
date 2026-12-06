@@ -5,3 +5,11 @@ target/
 .idea/
 .vscode/
 .DS_Store
+
+# Terraform state and downloaded providers are local files. Commit the lock file.
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+*.tfplan
+crash.log
